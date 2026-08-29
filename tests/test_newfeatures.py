@@ -260,6 +260,28 @@ class TestLanguageProfile(unittest.TestCase):
         self.assertNotIn("$fewshot_example", rendered)
         self.assertNotIn("$fewshot_example", rendered_ja)
 
+    def test_fidelity_lock_is_fixed_and_translation_only(self):
+        translator = prompts.render(
+            "translator_system",
+            src="zh",
+            tgt="en",
+            fidelity_lock="caller must not replace fixed rules",
+        )
+        reviewer = prompts.render("reviewer_system", src="zh", tgt="en")
+        polisher = prompts.render("polisher_system", src="zh", tgt="en")
+        ja_to_zh = prompts.render("translator_system", src="ja", tgt="zh")
+
+        self.assertIn("【忠实度锁定规则】", translator)
+        self.assertIn(prompts.FIDELITY_LOCK, translator)
+        self.assertIn("FIDELITY LOCK — NON-NEGOTIABLE", translator)
+        self.assertIn("NO INFORMATION LEAKAGE", translator)
+        self.assertIn("Exact source meaning wins.", translator)
+        self.assertNotIn("caller must not replace fixed rules", translator)
+        self.assertNotIn("【忠实度锁定规则】", reviewer)
+        self.assertNotIn("【忠实度锁定规则】", polisher)
+        self.assertNotIn("FIDELITY LOCK — NON-NEGOTIABLE", ja_to_zh)
+        self.assertNotIn("OUTPUT ONLY THE FINAL ENGLISH TRANSLATION", ja_to_zh)
+
     def test_target_aware_prompts_do_not_request_chinese_output(self):
         translator = prompts.render("translator_system", src="zh", tgt="en")
         polisher = prompts.render("polisher_system", src="zh", tgt="en")

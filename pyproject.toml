@@ -60,3 +60,6 @@ source = "vcs"
 
 [tool.hatch.build.targets.wheel]
 packages = ["trans_novel"]
+
+[tool.hatch.build.targets.wheel.force-include]
+"trans_novel/agents/fidelity_lock.md" = "trans_novel/agents/fidelity_lock.md"

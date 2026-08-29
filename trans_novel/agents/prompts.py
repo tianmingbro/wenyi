@@ -13,14 +13,19 @@ render() 按 src/tgt 自动注入 langprofile 默认值（调用方可显式覆�
 
 from __future__ import annotations
 
+from pathlib import Path
 from string import Template
 
 from ..glossary.store import GlossaryTerm
 from . import langprofile
 
 # ── 默认模板 ───────────────────────────────────────────────────────────────
+FIDELITY_LOCK = Path(__file__).with_name("fidelity_lock.md").read_text(encoding="utf-8").strip()
+
 TRANSLATOR_SYSTEM = Template("""\
 你是一位资深的文学翻译，精通将$src_label小说翻译为$tgt_label，专精长篇小说/轻小说。严格遵守：
+$fidelity_lock_block
+【翻译执行规则】
 1. 忠实原文，绝不漏译、增译，绝不合并或拆分段落；保留原文分段与段落数量；仅在段落内部，
    允许按$tgt_label习惯拆分或合并句子；补足原文隐含而$tgt_label语法必填的主语/代词不算增译。
 2. 输入是带编号的$src_label段落数组。必须输出等长的$tgt_label译文数组（数量与输入段落严格相等），
@@ -443,6 +448,12 @@ _DEFAULTS = {
 def render(name: str, *, src: str = "ja", tgt: str = "zh", **kwargs) -> str:
     """渲染内置模板；按 src/tgt 自动注入语言相关默认占位。"""
     tmpl = _DEFAULTS[name]
+    # Fidelity Lock 明确规定中文小说译成英文，只在该方向固定注入，且不允许调用方覆盖。
+    kwargs["fidelity_lock_block"] = (
+        f"【忠实度锁定规则】\n{FIDELITY_LOCK}\n"
+        if langprofile.base_code(src) == "zh" and langprofile.base_code(tgt) == "en"
+        else ""
+    )
     # 语言相关默认值（调用方可用同名 kwarg 覆盖）
     kwargs.setdefault("src_label", langprofile.label(src))
     kwargs.setdefault("tgt_label", langprofile.target_label(tgt))
